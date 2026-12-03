@@ -1937,7 +1937,12 @@ main.shell > *{max-width:100%}
 @media(max-width:780px){.cr-summary{grid-template-columns:1fr;gap:8px}.cr-sum-value{font-size:19px}}
 .cost-report-table td .no-order{color:#B45309;font-style:italic;font-weight:600;font-size:11.5px;letter-spacing:.02em}
 .cost-report-table td .date-realigned{color:var(--blue);font-weight:700;margin-left:4px;cursor:help;font-size:10px;vertical-align:super}
-.order-qty-badge{display:inline-block;background:#fff4ec;color:#C2410C;border:1px solid #fdba74;padding:1px 8px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.02em;vertical-align:middle}
+.order-qty-badge{display:inline-block;background:#fff4ec;color:#C2410C;border:1px solid #fdba74;padding:1px 8px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.02em;vertical-align:middle;margin-left:4px;white-space:nowrap}
+.cost-top-grid-v2{display:grid;grid-template-columns:150px minmax(200px,1.5fr) 140px 110px;gap:12px 14px;align-items:end}
+.cost-top-grid-v2 .cost-context-row{grid-column:1/-1;background:var(--accent-softer);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--text);font-size:13px;line-height:1.5;margin-top:4px}
+.cost-top-grid-v2 .cost-context-row strong{color:var(--primary);font-weight:700}
+@media(max-width:900px){.cost-top-grid-v2{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.cost-top-grid-v2{grid-template-columns:1fr}}
 .cost-report-table tr:hover td{background:var(--accent-softer)}
 .cost-report-table td:nth-child(11){text-align:right;font-weight:700;color:var(--primary)}
 .cost-report-table td:nth-child(3),.cost-report-table td:nth-child(4),.cost-report-table td:nth-child(12){white-space:normal;min-width:180px}
@@ -2250,12 +2255,12 @@ main.shell > *{max-width:100%}
 <aside class="panel form-panel cost-form-panel">
   <div class="panel-title"><h3>Add Cost Entry</h3><span>Vending orders only</span></div>
   <form class="form-body" id="costForm">
-    <div class="cost-top-grid" style="grid-template-columns:150px 1fr 150px minmax(0,1.5fr)">
+    <div class="cost-top-grid cost-top-grid-v2">
       <div class="field"><label for="costDate">DATE</label><input id="costDate" name="date" type="date" readonly></div>
       <div class="field"><label for="costOrderNumber">ORDER # <span class="req">*</span></label><select id="costOrderNumber" name="orderNumber" required><option value="">Loading orders…</option></select></div>
       <div class="field"><label for="costBoxSize">BOX SIZE <span class="req">*</span></label><select id="costBoxSize" required><option value="">— Pick size —</option><option value="Large">Large</option><option value="Small">Small</option><option value="Kit">Kit</option></select></div>
-      <div class="field"><label for="costUnitQty">UNITS <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;font-size:11px">multiply raw materials × this</span></label><input id="costUnitQty" type="number" min="1" step="1" value="1" inputmode="numeric" placeholder="1"></div>
-      <div class="cost-context" id="costContext">Pick an order, then a box size, to load the raw materials list.</div>
+      <div class="field"><label for="costUnitQty">UNITS <span style="font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;font-size:11px">multiply × this</span></label><input id="costUnitQty" type="number" min="1" step="1" value="1" inputmode="numeric" placeholder="1"></div>
+      <div class="cost-context cost-context-row" id="costContext">Pick an order, then a box size, to load the raw materials list.</div>
     </div>
     <div class="upload-label" style="margin-top:14px"><span>RAW MATERIALS</span><small id="costItemsHint">Defaults from RawMaterials · amounts editable</small></div>
     <div class="cost-items cost-items-grid" id="costItems"><div class="cost-empty">No materials loaded yet.</div></div>
