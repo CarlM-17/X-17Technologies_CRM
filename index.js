@@ -2252,7 +2252,7 @@ main.shell > *{max-width:100%}
     <div class="cost-top-grid" style="grid-template-columns:150px 1fr 150px minmax(0,1.5fr)">
       <div class="field"><label for="costDate">DATE</label><input id="costDate" name="date" type="date" readonly></div>
       <div class="field"><label for="costOrderNumber">ORDER # <span class="req">*</span></label><select id="costOrderNumber" name="orderNumber" required><option value="">Loading orders…</option></select></div>
-      <div class="field"><label for="costBoxSize">BOX SIZE <span class="req">*</span></label><select id="costBoxSize" required><option value="">— Pick size —</option><option value="Large">Large</option><option value="Small">Small</option></select></div>
+      <div class="field"><label for="costBoxSize">BOX SIZE <span class="req">*</span></label><select id="costBoxSize" required><option value="">— Pick size —</option><option value="Large">Large</option><option value="Small">Small</option><option value="Kit">Kit</option></select></div>
       <div class="cost-context" id="costContext">Pick an order, then a box size, to load the raw materials list.</div>
     </div>
     <div class="upload-label" style="margin-top:14px"><span>RAW MATERIALS</span><small id="costItemsHint">Defaults from RawMaterials · amounts editable</small></div>
@@ -2619,15 +2619,25 @@ main.shell > *{max-width:100%}
   function renderSelectedRouters(){var wrap=$('costRouterItems');if(!selectedRouters.length){wrap.innerHTML='<div class="cost-empty">No routers selected yet.</div>';updateCostTotal();refreshRouterPicker();return}wrap.innerHTML=selectedRouters.map(function(s,i){var m=routerMaterials[s.idx];if(!m)return '';var lineTotal=Number(s.amount)||0;var sups=Array.isArray(m.suppliers)?m.suppliers:[];var supOpts='<option value="">— Select supplier —</option>'+sups.map(function(sup){return '<option value="'+esc(sup)+'"'+(sup===s.supplier?' selected':'')+'>'+esc(sup)+'</option>'}).join('');return '<div class="cost-item cost-item-router" data-selected="'+i+'"><div class="desc" title="'+esc(m.description)+'">'+esc(m.description)+'</div><input class="qty-input" type="number" step="1" min="0" inputmode="numeric" value="'+(Number(s.qty)||0)+'" data-sel-qty="'+i+'" aria-label="QTY for '+esc(m.description)+'"><input class="amount" type="number" step="0.01" min="0" inputmode="decimal" value="'+(Number(s.amount)||0).toFixed(2)+'" data-sel-amt="'+i+'" aria-label="Amount for '+esc(m.description)+'"><select class="supplier-select" data-sel-sup="'+i+'" aria-label="Supplier for '+esc(m.description)+'">'+supOpts+'</select><div class="line-total" data-sel-total="'+i+'">'+money(lineTotal)+'</div><button type="button" class="remove-router" data-sel-remove="'+i+'" aria-label="Remove '+esc(m.description)+'">×</button></div>'}).join('');wrap.querySelectorAll('input[data-sel-amt]').forEach(function(inp){inp.addEventListener('input',function(){var i=Number(inp.dataset.selAmt);selectedRouters[i].amount=Number(inp.value)||0;var cell=wrap.querySelector('[data-sel-total="'+i+'"]');if(cell)cell.textContent=money(selectedRouters[i].amount);updateCostTotal()})});wrap.querySelectorAll('input[data-sel-qty]').forEach(function(inp){inp.addEventListener('input',function(){var i=Number(inp.dataset.selQty);selectedRouters[i].qty=Number(inp.value)||0})});wrap.querySelectorAll('[data-sel-sup]').forEach(function(inp){inp.addEventListener('change',function(){var i=Number(inp.dataset.selSup);selectedRouters[i].supplier=inp.value});inp.addEventListener('input',function(){var i=Number(inp.dataset.selSup);selectedRouters[i].supplier=inp.value})});wrap.querySelectorAll('[data-sel-remove]').forEach(function(btn){btn.onclick=function(){var i=Number(btn.dataset.selRemove);selectedRouters.splice(i,1);renderSelectedRouters()}});updateCostTotal();refreshRouterPicker()}
   function populateCostItems(orderNumber){var rawWrap=$('costItems');if(!orderNumber){rawWrap.innerHTML='<div class="cost-empty">'+(rawMaterials.length?'Pick an order to load the raw materials list.':'RawMaterials sheet is empty or unavailable.')+'</div>';$('costSaveBtn').disabled=true;$('costContext').textContent='Pick an order to load the raw materials list.';costLineAmounts={};costLineSuppliers={};selectedRouters=[];renderSelectedRouters();updateCostTotal();return}var rec=records.find(function(r){return r.orderNumber===orderNumber});$('costContext').innerHTML=rec?'Order <strong>'+esc(rec.orderNumber)+'</strong> · '+esc(rec.customerName||'—')+' · '+esc(rec.description||'—')+' · Gross '+money(rec.price):'Order <strong>'+esc(orderNumber)+'</strong>';
     costLineAmounts={};costLineSuppliers={};
+    // Auto-force Kit box size when the order's product description contains "KIT".
+    var _prodDesc=String((rec&&rec.description)||'');
+    var _orderIsKit=/\bkit\b/i.test(_prodDesc);
+    var _bsEl=$('costBoxSize');
+    if(_orderIsKit&&_bsEl&&_bsEl.value!=='Kit'){_bsEl.value='Kit'}
     // Require Box Size to be picked after Order # before showing materials.
-    var _boxSizeSel=(($('costBoxSize')||{}).value||'').trim().toLowerCase();
+    var _boxSizeSel=((_bsEl||{}).value||'').trim().toLowerCase();
     if(!_boxSizeSel){
-      rawWrap.innerHTML='<div class="cost-empty">Pick a Box Size (Large or Small) to load the raw materials list.</div>';
+      rawWrap.innerHTML='<div class="cost-empty">Pick a Box Size (Large, Small, or Kit) to load the raw materials list.</div>';
+      $('costSaveBtn').disabled=true;
+      activeRawMaterials=[];selectedRouters=[];renderSelectedRouters();updateCostTotal();return
+    }
+    // Guard: if product has KIT in description, only allow Kit box size.
+    if(_orderIsKit&&_boxSizeSel!=='kit'){
+      rawWrap.innerHTML='<div class="cost-empty">This product includes <strong>KIT</strong> — Box Size has been set to <strong>Kit</strong>. Please pick Kit to continue.</div>';
       $('costSaveBtn').disabled=true;
       activeRawMaterials=[];selectedRouters=[];renderSelectedRouters();updateCostTotal();return
     }
     // Filter rawMaterials by (1) TarakiFi flag match and (2) Box Size match.
-    var _prodDesc=String((rec&&rec.description)||'');
     var _orderIsTarakiFi=/tarakifi/i.test(_prodDesc);
     activeRawMaterials=(rawMaterials||[]).filter(function(m){
       var matIsTarakiFi=/tarakifi/i.test(String(m.remarks||''));
